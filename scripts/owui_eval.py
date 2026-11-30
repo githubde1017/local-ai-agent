@@ -197,16 +197,19 @@ def append_metrics(path: Path, config: str, k: int, m: dict[str, float], offset:
             w.writerow([today, commit, name, round(val, 4), command])
 
 
-def diagnostics(results: list[dict], qs: list[dict]) -> dict[str, int]:
-    """收到幾個 chunk、其中幾個出自指定檔、幾個有整數 page；用來分辨「真的沒命中」和「格式對不上」。"""
-    total = named = paged = 0
+def diagnostics(results: list[dict], qs: list[dict], k: int | None = None) -> dict[str, int]:
+    """收到幾個 chunk、其中幾個出自指定檔、幾個有整數 page；用來分辨「真的沒命中」和「格式對不上」。
+    short = 回傳塊數少於 k 的題數（知識庫重複加檔會造成重複 chunk 被去重，使有效 k 變小）。"""
+    total = named = paged = short = 0
     for r, q in zip(results, qs):
         mds = ((r or {}).get("metadatas") or [[]])[0] or []
         total += len(mds)
+        if k is not None and len(mds) < k:
+            short += 1
         ch = ranked_chunks(r, q["source"]["file"])
         named += len(ch)
         paged += sum(p is not None for _, p in ch)
-    return {"chunks": total, "named": named, "paged": paged}
+    return {"chunks": total, "named": named, "paged": paged, "short": short}
 
 
 def evaluate(qs, search, k, repeat, page_offset, sample, seed, warmup=0):
@@ -216,7 +219,7 @@ def evaluate(qs, search, k, repeat, page_offset, sample, seed, warmup=0):
         results, lats = run_once(qs, search, k, warmup if i == 0 else 0)
         off, rec, tie = (page_offset, {}, False) if page_offset is not None else choose_offset(results, qs, k)
         ranks = [first_hit(r, q, k, off) for r, q in zip(results, qs)]
-        runs.append((ranks, lats, off, rec, tie, diagnostics(results, qs)))
+        runs.append((ranks, lats, off, rec, tie, diagnostics(results, qs, k)))
     stable = all(r[0] == runs[0][0] for r in runs) and all(r[2] == runs[0][2] for r in runs)
     ranks, lats, off, rec, tie, diag = runs[0]
     m = metrics_of(ranks, [x for r in runs for x in r[1]])
@@ -294,6 +297,8 @@ def main(argv=None, search=None) -> int:
     summary, ranks, need_review, stable = evaluate(qs, search, a.k, a.repeat, a.page_offset, a.sample, a.seed, a.warmup)
     d = summary["diag"]
     print(f"診斷：共收到 {d['chunks']} 個 chunk，其中 {d['named']} 個出自題目指定的檔案，{d['paged']} 個帶整數 page")
+    if d.get("short"):
+        print(f"警告：{d['short']} 題回傳的 chunk 少於 k={a.k}（可能有重複內容被去重，例如同一檔案重複加入知識庫）；有效 k 變小會讓 recall 偏低。")
     if d["chunks"] == 0 or d["named"] == 0 or d["paged"] == 0:
         sys.exit("沒有任何可比對的結果（知識庫 id 錯、檔名對不上或回傳沒有 page）。這不是檢索分數 0，不寫入 metrics。")
     m = summary["metrics"]

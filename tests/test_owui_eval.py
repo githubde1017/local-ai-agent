@@ -298,3 +298,11 @@ def test_replay_rejects_wrong_question_count_and_detects_unstable_runs(tmp_path)
     unstable = tmp_path / "u.json"
     unstable.write_text(json.dumps({"runs": [[{"sec": 1, **res((F, 3))}], [{"sec": 1, **res((F, 8))}]]}), encoding="utf-8")
     assert ev.main(["--jsonl", str(jl), "--replay", str(unstable), "--no-metrics"]) == 2
+
+
+def test_diagnostics_counts_short_results_below_k():
+    qs = [q("A", [1]), q("B", [1])]
+    results = [res((F, 0), (F, 1), (F, 2)), res((F, 0))]
+    d = ev.diagnostics(results, qs, 3)
+    assert d["short"] == 1 and d["chunks"] == 4
+    assert ev.diagnostics(results, qs)["short"] == 0  # 沒給 k 就不判斷
