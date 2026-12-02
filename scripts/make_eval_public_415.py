@@ -35,7 +35,7 @@ Q = [
     ("number", "停機計畫要提前多久提交？", ["至少 14 個 Business Days"], T, ["E13.5 Prepare and submit shutdown plans"], "E13.5"),
     ("text", "可以同時讓兩座加壓站停機嗎？", ["不行，任何情況都不能同時停多座站", "停機前施工排程須經 Contract Administrator 核准"], T, ["can multiple stations be taken"], "E13.2"),
     ("number", "承包商造成非計畫停機，可能被收多少費用？", ["CAD 2,000–10,000（可歸責時）", "另須自費緊急修復"], T, ["E13.7.4 In the event"], "E13.7.4"),
-    ("number", "因承包商工法導致停機次數過多，罰則是什麼？", ["每小時 CAD 500，自進度款扣除"], T, ["E13.7.8 If an unreasonable number"], "E13.7.8"),
+    ("number", "因承包商工法導致停機次數過多，罰則是什麼？", ["每小時 CAD 500（市府可能收取），自日後進度款扣除"], T, ["E13.7.8 If an unreasonable number"], "E13.7.8"),
     ("text", "MacLean 站和 McPhillips 站在控制盤的工作內容有什麼不同？", ["MacLean：新設 HVAC PLC 盤並新做 HMI 畫面", "McPhillips：新設 remote I/O 盤，在既有 HVAC PLC 的 HMI 加畫面"], T, ["D3.2.1 MacLean", "(h) the supply and installation of an HVAC PLC panel"], "D3.2.1(h)(i)、D3.2.2(j)(k)"),
     ("text", "哪一座站要新設火警系統？", ["Hurst（並拆除既有火警系統）"], T, ["D3.2.3 Hurst", "(q) supply and installation of a new fire alarm"], "D3.2.3(q)"),
     ("text", "McPhillips 站的 tonner room 補氣空調機有幾台、裝在哪？", ["兩台，屋頂型（rooftop）"], T, ["D3.2.2 McPhillips", "(ii) Two new rooftop make up air unit"], "D3.2.2(a)(ii)"),
@@ -72,11 +72,15 @@ def locate(lines, anchors):
 # 跨站或跨段落的題目：其他同樣算正確的頁（評測 recall 時任一頁命中即可）
 ALSO = {
     "P18": [["D3.2.2 McPhillips", "(j) the supply and installation new remote I/O panel"]],
-    "P25": [["Maclean", "=PLC-M806"], ["Hurst - Existing Control Panel CP-M826"]],
+    "P25": [["Maclean", "=PLC-M806"], ["Hurst - Existing Control Panel CP-M826"], ["Hurst - HVAC Remote IO Panel CP-C827"]],
     "P26": [["Hurst", "=U-C5301.FS"]],
     "P27": [["McPhillips", "=EF-C640.Flt"], ["Hurst", "=EF-C640.Flt"]],
     "P30": [["Maclean", "=EF-C640"], ["Hurst", "=EF-C640"]],
 }
+
+
+# David 於 2026-12-02 審過的題號（照審查表全部同意，含 P17、P25 的修改）
+REVIEWED = {"P01", "P03", "P04", "P06", "P07", "P08", "P12", "P17", "P18", "P24", "P25"}
 
 
 def main() -> int:
@@ -92,7 +96,7 @@ def main() -> int:
         out.append({
             "id": qid, "type": typ, "question": q, "answer_points": ans,
             "source": {"file": f, "page": page, "pages": pages, "section": sec, "anchor": line[:120]},
-            "reviewed": False,
+            "reviewed": qid in REVIEWED,
         })
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in out), encoding="utf-8")
