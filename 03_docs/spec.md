@@ -69,3 +69,7 @@ David 處理水處理儀控案場文件（規範、P&ID 說明、IO List、BOM�
 - 合成文件與合成評測集（`03_docs/eval/syn01_draft.jsonl`，每題標 `synthetic: true`）不含機密，**可以進 git**；第 10、26 行「文件不進 git」只適用真實案場文件。
 - 合成評測集一樣要 David 審過才可標 `reviewed: true`；以合成資料量到的分數只代表流程可用，不代表實際使用效果，第 29 行檢索門檻仍以真實文件為準。
 - 真實文件到位後，依原流程另建「案場-<代號>」；SYN01 保留作回歸測試。
+
+## 例外（2026-12-13 追加，David 選項窗同意「放寬」）
+- 第 48 行「需要 key 的步驟由 David 在自己的終端機執行」改為：David 在 UI 建一把**評測專用 key**，設成 Windows 使用者環境變數 `OWUI_API_KEY`；之後建知識庫、評測、Tool 驗證由 AI 直接用這個環境變數執行。
+- 不變的部分：key 仍由 David 產生；`.env` 仍受 hook 保護、腳本不讀；key 不寫進任何檔案、log 或 git；刪除知識庫／檔案／collection 仍要先問。David 可隨時在 UI 撤銷這把 key。
