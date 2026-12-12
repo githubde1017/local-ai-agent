@@ -147,7 +147,11 @@ def test_injected_all_errors_caught_without_false_positives():
         "naming_violations": ["XVS3102.ZSC"],
         "format_issues": [" p-s4101.Flt", "LIT-S4113-1 "],
     }
-    assert r.bom_without_io == ["CP-S01", "P-S4103", "TK-S2101", "TK-S2201"]  # 多出的送水泵
+    # 「多出」屬資訊類（BOM 有、IO 沒參照），卡片不標紅；與 3 筆預期項目並列
+    assert r.bom_without_io == ["CP-S01", "P-S4103", "TK-S2101", "TK-S2201"]
+    # 資訊類也不得多報：描述提到、BOM 沒有的只有被刪的 MX-S2103 與描述寫錯的 B-S3110
+    assert r.desc_tags_not_in_bom == ["B-S3110", "MX-S2103"]
+    assert r.mixed_notation == {} and r.identical_scopes == []
     # 大小寫／空白問題仍可比對，不會被當成缺漏
     assert r.matched["P-S4101.FLT"] == ("P-S4101", "去後綴")
     assert r.matched["LIT-S4113-1"] == ("LIT-S4113-1", "完整")
@@ -161,6 +165,9 @@ def test_each_error_alone_only_affects_its_own_category(edit):
     assert r.findings() == {**EMPTY, **EXPECT_ALONE[edit.__name__]}
     extra_bom = ["P-S4103"] if edit is extra else []
     assert r.bom_without_io == sorted(BASE_BOM_WITHOUT_IO + extra_bom)
+    desc_info = {"missing": ["MX-S2103"], "desc_mismatch": ["B-S3110"]}.get(edit.__name__, [])
+    assert r.desc_tags_not_in_bom == desc_info
+    assert r.mixed_notation == {} and r.identical_scopes == []
 
 
 def test_injected_report_and_card_show_every_error():

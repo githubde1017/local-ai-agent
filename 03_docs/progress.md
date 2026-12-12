@@ -22,3 +22,17 @@
 - 審完題後重跑 baseline 與 bge-m3，確認差距是否還在
 - 有真實文件後，另建知識庫重跑兩組 embedding
 - 下次重建容器時套用 init: true 並驗證 docker stop
+
+## 2026-12-12 追加：改用合成資料推進（David 指示，之後換真實資料）
+（2026-12-12 後續：「卡在 David」第 2 項「提供真實案場文件」暫時改用虛構案場 SYN01 代替；真實文件到位後仍要另建知識庫重跑）
+- 合成文件包 SYN01：`01_samples/synthetic/SYN01/`（spec 5 頁、P&ID 說明 4 頁、IO List、BOM；PDF＋CSV），副本在 `D:\local-ai-agent\corpus\synthetic_SYN01\`（8708b11）
+- 合成評測集 37 題（表格／數字／tag 26 題），`synthetic: true`、`reviewed: false`，錨點自動檢查 0 問題（3a86bcd）
+- A4 注入 6 種錯誤的測試副本與測試，全部抓到、無誤報（855dcd2）；pytest 全套 57 passed
+- 新增 `scripts/owui_build_kb.py`（676f8c0），尚未對正式環境實跑
+- 證據：02_data/verify_20261212.md
+
+### 新卡點（2026-12-12）
+- open-webui 容器健康，但 3000 埠轉送消失（health 回 000、docker port 空白）；修復要重啟／重建容器，待 David 決定
+- 沒有 `OWUI_API_KEY`：知識庫「案場-SYN01」與合成 baseline 尚未建立／未跑，指令在 verify_20261212.md
+- 37 題合成評測集待 David 審：`D:\local-ai-agent\_review\syn01_eval_review_37.md`
+（2026-12-12 後續：code-reviewer 審查後修正 owui_build_kb 失敗路徑、補資訊類斷言、修合成資料數字不一致；pytest 全套 60 passed，詳見 verify_20261212.md 追加段）

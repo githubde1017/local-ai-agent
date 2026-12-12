@@ -43,8 +43,9 @@ def list_knowledge(base: str, key: str, call=_call) -> list[dict]:
 def upload(base: str, key: str, path: Path) -> dict:
     boundary = uuid.uuid4().hex
     ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    safe = "".join("_" if c in '"\\\r\n' else c for c in path.name)  # 避免檔名破壞 multipart 標頭
     body = (
-        f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{path.name}\"\r\n"
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{safe}\"\r\n"
         f"Content-Type: {ctype}\r\n\r\n"
     ).encode() + path.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
     req = urllib.request.Request(
@@ -56,7 +57,19 @@ def upload(base: str, key: str, path: Path) -> dict:
         with _opener().open(req, timeout=600) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
-        sys.exit(f"上傳 {path.name} 失敗 HTTP {e.code}：{e.read().decode(errors='replace')[:200]}")
+        raise RuntimeError(f"上傳 {path.name} 失敗 HTTP {e.code}：{e.read().decode(errors='replace')[:200]}") from None
+    except (urllib.error.URLError, OSError) as e:
+        raise RuntimeError(f"上傳 {path.name} 失敗：{getattr(e, 'reason', e)}") from None
+
+
+def _processing_problem(f: dict) -> str | None:
+    """上傳回應若標示處理失敗（error 有值，或 data.status 不是 completed），回傳原因。欄位名未對照 0.13.4 原始碼。"""
+    if f.get("error"):
+        return str(f["error"])[:200]
+    status = (f.get("data") or {}).get("status")
+    if status not in (None, "completed"):
+        return f"data.status={status}"
+    return None
 
 
 def build(base: str, key: str, name: str, files: list[Path], description: str, call=_call, up=upload) -> str:
@@ -66,13 +79,22 @@ def build(base: str, key: str, name: str, files: list[Path], description: str, c
     kb = call(base, key, "POST", "/api/v1/knowledge/create", {"name": name, "description": description})
     kid = kb["id"]
     print(f"已建立知識庫 {name}：{kid}")
-    done = []
+    done: list[tuple[str, str]] = []
     for p in files:
-        f = up(base, key, p)
-        fid = f.get("id")
-        if not fid:
-            sys.exit(f"{p.name} 上傳後沒有 id；已加入：{done}")
-        call(base, key, "POST", f"/api/v1/knowledge/{kid}/file/add", {"file_id": fid})
+        fid = None
+        try:
+            f = up(base, key, p)
+            fid = f.get("id")
+            if not fid:
+                raise RuntimeError(f"{p.name} 上傳後沒有 id")
+            print(f"  已上傳 {p.name}（file {fid}）")
+            problem = _processing_problem(f)
+            if problem:
+                raise RuntimeError(f"{p.name} 處理失敗：{problem}")
+            call(base, key, "POST", f"/api/v1/knowledge/{kid}/file/add", {"file_id": fid})
+        except (RuntimeError, SystemExit) as e:
+            # 任何失敗都停，並列出善後需要的 id（本腳本不自動刪除）
+            sys.exit(f"失敗：{e}\n知識庫 id：{kid}\n已加入：{done}\n這次已上傳但未加入的 file id：{fid or '（無）'}")
         done.append((p.name, fid))
         print(f"  加入 {p.name}（file {fid}）")
     print(f"完成：{len(done)} 個檔案")

@@ -48,6 +48,38 @@ def test_refuses_when_name_exists(tmp_path):
     assert not any(c[1] == "/api/v1/knowledge/create" for c in api.calls)
 
 
+def test_add_failure_reports_kb_and_file_ids(tmp_path):
+    api = FakeApi()
+
+    def failing_call(base, key, method, path, body=None):
+        if path.endswith("/file/add"):
+            raise SystemExit("/file/add 失敗 HTTP 400")  # owui_eval._call 的失敗方式
+        return api.call(base, key, method, path, body)
+
+    with pytest.raises(SystemExit) as e:
+        kb.build("http://x", "k", "案場-SYN01", [tmp_path / "a.pdf"], "d", call=failing_call, up=api.upload)
+    msg = str(e.value)
+    assert "new-kb" in msg and "f-a.pdf" in msg
+
+
+def test_processing_error_stops_before_add(tmp_path):
+    api = FakeApi()
+    bad = lambda base, key, p: {"id": "f-x", "data": {"status": "failed"}}  # noqa: E731
+    with pytest.raises(SystemExit, match="處理失敗"):
+        kb.build("http://x", "k", "案場-SYN01", [tmp_path / "a.pdf"], "d", call=api.call, up=bad)
+    assert not any(c[1].endswith("/file/add") for c in api.calls)
+
+
+def test_upload_network_error_is_reported(tmp_path):
+    api = FakeApi()
+
+    def down(base, key, p):
+        raise RuntimeError("上傳 a.pdf 失敗：connection refused")
+
+    with pytest.raises(SystemExit, match="知識庫 id：new-kb"):
+        kb.build("http://x", "k", "案場-SYN01", [tmp_path / "a.pdf"], "d", call=api.call, up=down)
+
+
 def test_no_key_exits(monkeypatch):
     monkeypatch.delenv("OWUI_API_KEY", raising=False)
     with pytest.raises(SystemExit, match="OWUI_API_KEY"):

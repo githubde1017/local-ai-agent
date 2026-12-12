@@ -180,7 +180,7 @@ SPEC_PAGES = [
     """<h1>SYN01 虛構示範淨水場　加藥與過濾設備儀控更新工程</h1>
 <h2>儀控規範摘錄</h2>
 <h3>第 1 章　總則</h3>
-<p>1.1 本工程名稱為「SYN01 虛構示範淨水場加藥與過濾設備儀控更新工程」，設計出水量每日 30,000 立方公尺。</p>
+<p>1.1 本工程名稱為「SYN01 虛構示範淨水場加藥與過濾設備儀控更新工程」，設計出水量每日 3,000 立方公尺。</p>
 <p>1.2 本文件為合成測試資料，工程、業主、承包商與所有數值皆為虛構，僅供本機問答系統評測使用。</p>
 <p>1.3 工作範圍包含原水進流區、加藥區、快濾池區、清水池與送水區之儀表、PLC 控制盤、配線與監控程式。</p>
 <p>1.4 工期為開工日起 240 日曆天；其中 PLC 程式與監控畫面須於開工後第 120 日曆天前提送審查。</p>
@@ -191,7 +191,7 @@ SPEC_PAGES = [
 <p>2.2 PLC 程式掃描週期不得大於 100 ms。</p>
 <p>2.3 PLC 與中央監控電腦以 Modbus TCP 通訊，監控資料更新週期不大於 1 秒。</p>
 <p>2.4 控制盤內須設 UPS，市電中斷時可維持 PLC 與網路設備運轉至少 30 分鐘。</p>
-<p>2.5 全系統 I/O 備品點數不得少於總點數 10%，各類模組皆須保留至少 1 個備品點。</p>
+<p>2.5 全系統 I/O 備品點數不得少於總點數 10%，DI、DO、AI、AO 各類訊號皆須保留至少 1 個備品點。</p>
 <p>2.6 數位輸入為 24 VDC 乾接點；數位輸出經中間繼電器隔離，接點容量 250 VAC 5 A。</p>
 <p>2.7 所有馬達設備須具備「現場／遙控」選擇開關，切至現場時 PLC 不得送出啟動命令。</p>""",
     """<h3>第 3 章　儀表</h3>
@@ -285,6 +285,8 @@ def table_pages(title: str, cols: list[str], rows: list[dict[str, str]], per_pag
 
 
 def print_pdf(html_text: str, out_pdf: Path, tmp: Path) -> None:
+    if not EDGE.is_file():
+        raise SystemExit(f"找不到 Microsoft Edge：{EDGE}")
     src = tmp / (out_pdf.stem + ".html")
     src.write_bytes(html_text.encode("utf-8"))
     out_pdf.unlink(missing_ok=True)
