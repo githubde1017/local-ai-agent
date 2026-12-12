@@ -63,3 +63,9 @@ David 處理水處理儀控案場文件（規範、P&ID 說明、IO List、BOM�
 - David 曾上傳「水處理工程儀控 P&ID BOM IOList 專家規則引擎」需求文件（file id `23e98a38`），可作為 A4 規則的參考。
 - Open WebUI 提供 OpenAI 相容的 `/api/chat/completions`（`main.py:1007`），評測與 Tool 驗證可透過它進行。
 - P0 已完成：孤兒資料清除、OpenAI 連線關閉、只綁本機、版本固定、維護腳本（`scripts/`）。
+
+## 例外（2026-12-12 追加，David 選項窗同意）
+- 真實案場文件到位前，以虛構合成案場 **SYN01** 替代 A1／A2／A4 的案場文件（文件包在 `01_samples/synthetic/SYN01/`，上傳用副本在 `D:\local-ai-agent\corpus\synthetic_SYN01\`）。
+- 合成文件與合成評測集（`03_docs/eval/syn01_draft.jsonl`，每題標 `synthetic: true`）不含機密，**可以進 git**；第 10、26 行「文件不進 git」只適用真實案場文件。
+- 合成評測集一樣要 David 審過才可標 `reviewed: true`；以合成資料量到的分數只代表流程可用，不代表實際使用效果，第 29 行檢索門檻仍以真實文件為準。
+- 真實文件到位後，依原流程另建「案場-<代號>」；SYN01 保留作回歸測試。
