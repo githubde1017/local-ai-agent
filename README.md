@@ -155,6 +155,7 @@ py -3.10 scripts/owui_audit.py
 | `scripts/make_eval_review_sheet.py` | 評測題審查表：每題附出處頁原文，自動檢查頁碼與錨點；第 4 個參數可只留指定題號（子集表頭會註明不能標整份 reviewed）。表含原文片段，輸出放 repo 外 | 無 |
 | `scripts/owui_eval.py` | 對知識庫逐題檢索，算 recall@k、MRR、延遲 p50/p95，頁碼 0／1 起算自動校準，列出需人審的題，指標追加到 `02_data/metrics.csv` | 環境變數 `OWUI_API_KEY`（讀生效設定需管理員 key） |
 | `scripts/owui_build_kb.py` | 建知識庫：先上傳全部檔案並輪詢處理狀態，全部成功才建知識庫並加入；同名已存在就停止、只新增不刪除，失敗時列出善後需要的 id | 環境變數 `OWUI_API_KEY` |
+| `scripts/owui_tool_api_check.py` | 透過 API 唯讀確認已安裝的 IO/BOM Tool 與 repo 建置版 sha256 相同、specs 與 Valves（0.13.4 沒有直接執行 Tool 的端點） | 環境變數 `OWUI_API_KEY` |
 | `scripts/owui_tool_syn01_check.py` | 在執行中的 open-webui 容器內（docker exec，不重啟）以 SYN01 乾淨版／注入版呼叫已安裝的 IO/BOM Tool，與 pytest 期望逐字比對；Tool 從 webui.db 唯讀讀出，DATA_DIR／STATIC_DIR 指到 /tmp 暫存區（容器內執行的部分是 `owui_tool_syn01_inner.py`） | Docker、執行中的 open-webui |
 | `scripts/make_synthetic_syn01.py` | 產生虛構案場 SYN01 合成文件包（PDF 用 Edge 無頭列印＋CSV），說明見 `01_samples/synthetic/SYN01/README.md` | Microsoft Edge |
 
