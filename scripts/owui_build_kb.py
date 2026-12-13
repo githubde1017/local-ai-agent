@@ -1,6 +1,6 @@
 """建立 Open WebUI 知識庫並上傳檔案（只新增，不刪除任何東西）。
 
-用法（David 在自己的終端機執行；key 只從環境變數 OWUI_API_KEY 讀，不讀 .env）：
+用法（key 只從使用者環境變數 OWUI_API_KEY 讀，不讀 .env；依 spec 2026-12-13 例外，key 設好後由 AI 執行）：
     py -3.10 -I scripts/owui_build_kb.py --name 案場-SYN01 D:/local-ai-agent/corpus/synthetic_SYN01/*.pdf
     （PowerShell 不展開萬用字元：本腳本自己展開 * 與 ?）
 
@@ -70,7 +70,10 @@ def wait_processed(base: str, key: str, fid: str, call=_call, timeout: float = 6
     0.13.4 的上傳回應是處理前的快照（data.status 一律是 pending），所以不能只看上傳回應。"""
     waited = 0.0
     while True:
-        st = call(base, key, "GET", f"/api/v1/files/{fid}/process/status").get("status")
+        res = call(base, key, "GET", f"/api/v1/files/{fid}/process/status")
+        if not isinstance(res, dict):
+            raise RuntimeError(f"file {fid} 的 process/status 回應格式不對：{str(res)[:100]}")
+        st = res.get("status")
         if st == "completed":
             return
         if st == "failed":

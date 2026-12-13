@@ -9,6 +9,9 @@
   4. 比對：(a) Tool 回傳文字結尾＝本機 iobom_check（pytest 驗過）產生的同一份報告，逐字相同；
           (b)「需要處理」6 類的筆數＝tests/test_syn01_iobom.py 的期望；(c) 卡片是 inline，有發現的類別標紅、0 筆淡化
 不重啟、不重建容器；不寫 webui.db、Chroma；不改已安裝的 Tool。
+DATA_DIR 與 STATIC_DIR 都指到暫存區（import open_webui.config 會清空並重新複製 STATIC_DIR，
+2026-12-13 第一版沒設 STATIC_DIR，服務中的靜態檔被重新複製過一次，內容相同）。
+這是容器內直接呼叫 Tool 函式的替代路徑，沒有經過 API、模型與網頁上傳。
 """
 from __future__ import annotations
 
@@ -64,7 +67,9 @@ def run_in_container() -> dict:
     try:
         for name, p in {**SRC, "inner.py": ROOT / "scripts/owui_tool_syn01_inner.py"}.items():
             docker("cp", str(p), f"{CONTAINER}:{tmp}/in/{name}")
-        r = docker("exec", "-e", f"DATA_DIR={tmp}/data", "-e", "WEBUI_SECRET_KEY=throwaway", CONTAINER,
+        # STATIC_DIR 也要指到暫存區：import open_webui.config 會清空並重新複製 STATIC_DIR（預設是服務中的靜態檔目錄）
+        r = docker("exec", "-e", f"DATA_DIR={tmp}/data", "-e", f"STATIC_DIR={tmp}/static",
+                   "-e", "WEBUI_SECRET_KEY=throwaway", CONTAINER,
                    "python", "-W", "ignore", f"{tmp}/in/inner.py", f"{tmp}/in", check=False)
         if r.returncode != 0:
             raise SystemExit(f"容器內執行失敗（{r.returncode}）：{(r.stderr or r.stdout)[-800:]}")
@@ -95,9 +100,12 @@ def compare(res: dict) -> tuple[list[tuple[str, bool, str]], list[str]]:
                        "、".join(f"{k} {v}" for k, v in got_counts.items())))
         card = c["card_html"]
         red = [lb for lb in LABELS if f'<li class="bad"><b>{lb}</b>' in card]
+        faded = [lb for lb in LABELS if f'<li class="ok"><b>{lb}</b>' in card]
         exp_red = [lb for lb, n in EXPECTED_COUNTS[case].items() if n]
-        checks.append((f"{case}：卡片 inline 且標紅類別正確", c["card_inline"] and red == exp_red,
-                       "標紅：" + ("、".join(red) or "無")))
+        exp_faded = [lb for lb in LABELS if lb not in exp_red]
+        checks.append((f"{case}：卡片 inline，有發現標紅、0 筆淡化（6 類逐一確認）",
+                       c["card_inline"] and red == exp_red and faded == exp_faded,
+                       "標紅：" + ("、".join(red) or "無") + "｜淡化：" + ("、".join(faded) or "無")))
         if not got.endswith(exp_text):
             notes.append(f"--- {case} Tool 回傳 ---\n{got}\n--- {case} 本機期望 ---\n{exp_text}")
     return checks, notes

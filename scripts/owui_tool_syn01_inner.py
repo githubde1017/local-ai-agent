@@ -21,9 +21,9 @@ CASES = {
     "injected": ("io_injected.csv", "bom_injected.csv"),
 }
 
-data_dir = os.environ.get("DATA_DIR", "")
-if not data_dir.startswith("/tmp/"):
-    sys.exit("DATA_DIR 必須指到 /tmp 底下的暫存資料夾，避免動到正式資料")
+for var in ("DATA_DIR", "STATIC_DIR"):  # import open_webui.config 會寫入這兩個目錄
+    if not os.environ.get(var, "").startswith("/tmp/"):
+        sys.exit(f"{var} 必須指到 /tmp 底下的暫存資料夾，避免動到正式資料或服務中的靜態檔")
 
 con = sqlite3.connect(f"file:{PROD_DB}?mode=ro", uri=True)
 rows = [r for r in con.execute("select id, name, content, valves, meta, updated_at from tool")

@@ -112,6 +112,19 @@ def test_processing_timeout_creates_nothing(tmp_path):
     assert not api.created()
 
 
+def test_non_dict_status_response_is_reported_with_ids(tmp_path):
+    api = FakeApi()
+
+    def weird(base, key, method, path, body=None):
+        return "<html>proxy error</html>" if path.endswith("/process/status") else api.call(base, key, method, path, body)
+
+    with pytest.raises(SystemExit) as e:
+        kb.build("http://x", "k", "案場-SYN01", files(tmp_path, "a.pdf"), "d", call=weird, up=api.upload,
+                 sleep=lambda s: None)
+    assert "格式不對" in str(e.value) and "f-a.pdf" in str(e.value)
+    assert not api.created()
+
+
 def test_upload_without_id_creates_nothing(tmp_path):
     api = FakeApi()
     with pytest.raises(SystemExit, match="沒有 id"):

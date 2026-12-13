@@ -36,3 +36,10 @@
 - 沒有 `OWUI_API_KEY`：知識庫「案場-SYN01」與合成 baseline 尚未建立／未跑，指令在 verify_20261212.md
 - 37 題合成評測集待 David 審：`D:\local-ai-agent\_review\syn01_eval_review_37.md`
 （2026-12-12 後續：code-reviewer 審查後修正 owui_build_kb 失敗路徑、補資訊類斷言、修合成資料數字不一致；pytest 全套 60 passed，詳見 verify_20261212.md 追加段）
+（2026-12-13 後續：3000 埠已由主控修復（7391bce），health 200、只綁 127.0.0.1:3000；spec 已追加合成 SYN01 與評測 key 兩條例外）
+
+## 2026-12-13 追加
+- O4（spec #32）：在執行中的容器內以 SYN01 乾淨版、注入版呼叫已安裝的 IO/BOM Tool，與 pytest 期望逐字相同（e35dbe3）。走的是替代路徑（直接呼叫函式），判定**部分通過**；API／網頁路徑待有 key 後補驗。
+- O5：owui_build_kb 改成先上傳並輪詢處理狀態，全部成功才建知識庫（ea1bf5f）；離線測試 10 項。對正式環境實跑未驗證（沒有 key）。
+- 決策（AI 自主）：Tool 實測用 docker exec 加暫存 DATA_DIR／STATIC_DIR，不用一次性容器，因為主控指定在現有容器內做。理由與副作用紀錄見 verify_20261213.md。
+- 仍卡在 David：建 `OWUI_API_KEY`（之後由 AI 建「案場-SYN01」、跑合成 baseline、補 #32 API 實測）；審 37 題合成評測集。
