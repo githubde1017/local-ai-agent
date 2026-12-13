@@ -6,8 +6,9 @@
 
 安全設計：
   - 同名知識庫已存在就停止（不追加、不覆寫），避免 2026-11-24 那次「同檔重複加入」再發生。
-  - 上傳時同步處理（process_in_background=false），處理完才加入知識庫；任何一步失敗就停，已上傳的檔不會自動刪除，
-    結束訊息會列出 file id 讓人工判斷。
+  - 先上傳全部檔案並輪詢 process/status 等到 completed，全部成功後才建立知識庫並逐一加入。
+    任何上傳或處理失敗時還沒建知識庫，不會留下同名空知識庫（重跑不會被同名檢查擋住）。
+  - 任何一步失敗就停；已上傳的檔不會自動刪除，結束訊息會列出 file id（與知識庫 id，若已建立）讓人工判斷。
   - 不走系統代理、不跟隨重新導向（沿用 owui_eval 的 _opener）。
 成功時最後一行印出知識庫 id，交給 scripts/owui_eval.py --collection。
 """
@@ -19,6 +20,7 @@ import json
 import mimetypes
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -62,41 +64,57 @@ def upload(base: str, key: str, path: Path) -> dict:
         raise RuntimeError(f"上傳 {path.name} 失敗：{getattr(e, 'reason', e)}") from None
 
 
-def _processing_problem(f: dict) -> str | None:
-    """上傳回應若標示處理失敗（error 有值，或 data.status 不是 completed），回傳原因。欄位名未對照 0.13.4 原始碼。"""
-    if f.get("error"):
-        return str(f["error"])[:200]
-    status = (f.get("data") or {}).get("status")
-    if status not in (None, "completed"):
-        return f"data.status={status}"
-    return None
+def wait_processed(base: str, key: str, fid: str, call=_call, timeout: float = 600, interval: float = 1.0,
+                   sleep=time.sleep) -> None:
+    """輪詢 /api/v1/files/{id}/process/status 直到 completed；failed 或逾時就丟 RuntimeError。
+    0.13.4 的上傳回應是處理前的快照（data.status 一律是 pending），所以不能只看上傳回應。"""
+    waited = 0.0
+    while True:
+        st = call(base, key, "GET", f"/api/v1/files/{fid}/process/status").get("status")
+        if st == "completed":
+            return
+        if st == "failed":
+            raise RuntimeError(f"file {fid} 處理失敗（process/status=failed）")
+        if waited >= timeout:
+            raise RuntimeError(f"file {fid} 等候處理逾時 {timeout:.0f} 秒（最後狀態 {st}）")
+        sleep(interval)
+        waited += interval
 
 
-def build(base: str, key: str, name: str, files: list[Path], description: str, call=_call, up=upload) -> str:
+def build(base: str, key: str, name: str, files: list[Path], description: str, call=_call, up=upload,
+          sleep=time.sleep) -> str:
+    """先全部上傳並等處理完成，全部成功才建知識庫並加入；任何失敗都停，並列出善後需要的 id（不自動刪除）。"""
     same = [k for k in list_knowledge(base, key, call) if k.get("name") == name]
     if same:
         sys.exit(f"知識庫「{name}」已存在（id {same[0].get('id')}），不重複建立。要重建請先由 David 決定是否刪除舊的。")
-    kb = call(base, key, "POST", "/api/v1/knowledge/create", {"name": name, "description": description})
-    kid = kb["id"]
-    print(f"已建立知識庫 {name}：{kid}")
-    done: list[tuple[str, str]] = []
+
+    uploaded: list[tuple[str, str]] = []
     for p in files:
-        fid = None
         try:
-            f = up(base, key, p)
-            fid = f.get("id")
+            fid = up(base, key, p).get("id")
             if not fid:
                 raise RuntimeError(f"{p.name} 上傳後沒有 id")
-            print(f"  已上傳 {p.name}（file {fid}）")
-            problem = _processing_problem(f)
-            if problem:
-                raise RuntimeError(f"{p.name} 處理失敗：{problem}")
-            call(base, key, "POST", f"/api/v1/knowledge/{kid}/file/add", {"file_id": fid})
+            uploaded.append((p.name, fid))
+            print(f"  已上傳 {p.name}（file {fid}），等候處理…")
+            wait_processed(base, key, fid, call, sleep=sleep)
+            print(f"  處理完成 {p.name}")
         except (RuntimeError, SystemExit) as e:
-            # 任何失敗都停，並列出善後需要的 id（本腳本不自動刪除）
-            sys.exit(f"失敗：{e}\n知識庫 id：{kid}\n已加入：{done}\n這次已上傳但未加入的 file id：{fid or '（無）'}")
-        done.append((p.name, fid))
-        print(f"  加入 {p.name}（file {fid}）")
+            sys.exit(f"失敗：{e}\n尚未建立知識庫。\n已上傳的 file id（未加入任何知識庫）：{uploaded}")
+
+    try:
+        kid = call(base, key, "POST", "/api/v1/knowledge/create", {"name": name, "description": description})["id"]
+    except (KeyError, TypeError, SystemExit) as e:
+        sys.exit(f"建立知識庫失敗：{e}\n已上傳的 file id（未加入任何知識庫）：{uploaded}")
+    print(f"已建立知識庫 {name}：{kid}")
+    done: list[tuple[str, str]] = []
+    for pname, fid in uploaded:
+        try:
+            call(base, key, "POST", f"/api/v1/knowledge/{kid}/file/add", {"file_id": fid})
+        except SystemExit as e:
+            rest = [u for u in uploaded if u not in done]
+            sys.exit(f"失敗：{e}\n知識庫 id：{kid}\n已加入：{done}\n已上傳但未加入：{rest}")
+        done.append((pname, fid))
+        print(f"  加入 {pname}（file {fid}）")
     print(f"完成：{len(done)} 個檔案")
     print(kid)
     return kid
