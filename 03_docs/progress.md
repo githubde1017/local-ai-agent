@@ -44,3 +44,9 @@
 - 決策（AI 自主）：Tool 實測用 docker exec 加暫存 DATA_DIR／STATIC_DIR，不用一次性容器，因為主控指定在現有容器內做。理由與副作用紀錄見 verify_20261213.md。
 - 仍卡在 David：建 `OWUI_API_KEY`（之後由 AI 建「案場-SYN01」、跑合成 baseline、補 #32 API 實測）；審 37 題合成評測集。
 （2026-12-13 後續：key 已由 David 建好。AI 已建「案場-SYN01」（id 5cc4bfb0-a664-4dcf-abfc-2fe659afa8b9，4 檔、1024 維）；合成 baseline recall@5 0.973、MRR 0.813、p50 0.66 s、p95 0.76 s，重跑一致。#32 經 API 確認已安裝 Tool 與 repo 版相同，但經模型呼叫的路徑因 VRAM 上限未驗。bge-m3 對照要改正式全域 embedding，所以未做。仍待 David：審 37 題）
+（2026-12-13 後續：本段之前的「卡在 David」清單以此為準。目前待 David：
+(1) 審 37 題 `D:\local-ai-agent\_review\syn01_eval_review_37.md`；
+(2) #32 經模型呼叫的路徑：接受替代路徑，或騰出約 5 GB VRAM 讓 AI 用 qwen2.5:7b 實測；
+(3) 6 筆懸空 knowledge_file（11-24 的遺留）要不要刪；
+(4) bge-m3 是否採用（對照要暫改全域 embedding）；
+(5) push 與 PR）

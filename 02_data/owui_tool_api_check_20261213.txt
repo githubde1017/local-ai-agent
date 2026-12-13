@@ -1,5 +1,5 @@
-﻿Tool：IO List × BOM 交叉檢查（id iobom_check，version 0.2.0）
-PASS API 讀到的 Tool content 與 repo 建置版 sha256 相同｜9827bdf48c4c8f31… vs 9827bdf48c4c8f31…
+Tool：IO List × BOM 交叉檢查（id iobom_check，version 0.2.0）
+PASS API 讀到的 Tool content 與 repo 建置版 sha256 相同｜bb084c38d5a81296… vs bb084c38d5a81296…
 PASS specs 含 check_io_bom｜['check_io_bom']
 PASS 正式環境沒有覆寫 Valves｜{}
 3/3 通過
