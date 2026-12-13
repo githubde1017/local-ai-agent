@@ -1,0 +1,37 @@
+# 已安裝 IO/BOM Tool × SYN01 實測（2026-12-13 10:42:38）
+已安裝 Tool：IO List × BOM 交叉檢查（id iobom_check，version 0.2.0，content sha256 9827bdf48c4c8f31…）
+正式環境存的 Valves：無（用預設值）
+
+PASS 執行時上傳目錄在暫存區｜/tmp/syn01_rt_e539f516/data/uploads
+PASS clean：Tool 回傳報告與本機 iobom_check 逐字相同
+PASS clean：需要處理 6 類筆數＝pytest 期望｜IO List 有、BOM 找不到 0、tag 與描述的設備編號不一致 0、重複的 IO tag 0、重複的 PLC 位址 0、不符命名規則 0、空白或大小寫問題 0
+PASS clean：卡片 inline，有發現標紅、0 筆淡化（6 類逐一確認）｜標紅：無｜淡化：IO List 有、BOM 找不到、tag 與描述的設備編號不一致、重複的 IO tag、重複的 PLC 位址、不符命名規則、空白或大小寫問題
+PASS injected：Tool 回傳報告與本機 iobom_check 逐字相同
+PASS injected：需要處理 6 類筆數＝pytest 期望｜IO List 有、BOM 找不到 4、tag 與描述的設備編號不一致 1、重複的 IO tag 1、重複的 PLC 位址 0、不符命名規則 1、空白或大小寫問題 2
+PASS injected：卡片 inline，有發現標紅、0 筆淡化（6 類逐一確認）｜標紅：IO List 有、BOM 找不到、tag 與描述的設備編號不一致、重複的 IO tag、不符命名規則、空白或大小寫問題｜淡化：重複的 PLC 位址
+
+7/7 通過
+
+## 注入版 Tool 回傳（給模型的文字）
+【完整報告已以卡片顯示給使用者，不要逐條重抄】請用 2～4 句繁體中文摘要：需要處理的項目各有幾筆、最值得先查的是哪些，並提醒資訊類需人工判斷。以下是同一份報告：
+
+IO List：`io_injected.csv`（72 列）｜BOM：`bom_injected.csv`（30 列）
+
+## IO List × BOM 交叉檢查
+- IO 點（不含 SPARE）：64；BOM 有 tag 的品項：28；不重複 IO tag 中對到 BOM 的：59／63
+
+### 需要處理
+- **IO List 有、BOM 找不到**（4）：`MX-S2103.RUN`、`MX-S2103.FLT`、`XVS3102.ZSC`、`MX-S2103.CMD`
+- **tag 與描述的設備編號不一致**（1）：`SYN01:B-S3101.Flt ↔ 描述寫 B-S3110`
+- **重複的 IO tag**（1）：`SYN01:P-S2101.SPDREF×2`
+- **重複的 PLC 位址**（0）：無
+- **不符命名規則**（1）：`XVS3102.ZSC`
+- **空白或大小寫問題**（2）：`' p-s4101.Flt'`、`'LIT-S4113-1 '`
+
+### 資訊（請人工判斷）
+- **BOM 有、IO List 沒參照**（4，斷路器、燈具等本來就可能沒有 IO）：`CP-S01`、`P-S4103`、`TK-S2101`、`TK-S2201`
+- **IO 描述提到、但 BOM 沒有的 tag**（2）：`B-S3110`、`MX-S2103`
+- **同一設備寫法不一**（0）：無
+- **兩組 IO 表內容完全相同**（0，可能是複製貼上，請確認）：無
+
+比對方式統計：去後綴 47、完整 11、同迴路 1
