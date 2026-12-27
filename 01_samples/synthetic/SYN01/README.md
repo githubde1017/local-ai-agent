@@ -28,5 +28,5 @@ py -3.10 -I scripts/make_synthetic_syn01.py --copy-to D:/local-ai-agent/corpus/s
 PDF 由 Microsoft Edge 無頭模式列印（字型用新細明體；微軟正黑體抽字會變成康熙部首）。重新產生後 PDF 的位元組會不同（內含建立時間），內容相同。
 
 ## 相關檔案
-- 評測集：`03_docs/eval/syn01_draft.jsonl`（`synthetic: true`、`reviewed: false`，定稿需 David 審）
+- 評測集：`03_docs/eval/syn01_draft.jsonl`（`synthetic: true`、`reviewed: true`；37 題於 2026-12-27 由 AI 依 David 授權審查）
 - 注入錯誤的測試副本：`tests/fixtures/syn01/`
