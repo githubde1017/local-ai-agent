@@ -6,7 +6,7 @@ txt 由 scripts/pdf_to_txt.py 產生。
 頁碼慣例：PDF 實體頁、從 1 起算（不是頁面上印的「Page x of 47」）。source.page 是主要出處，
 source.pages 是所有算正確的頁（跨站題有多頁），評測 recall 時任一頁命中即可。
 Open WebUI 檢索結果的 page metadata 是否從 0 起算，寫評測腳本時要先實測再換算。
-所有題目 reviewed=false，David 審過才改 true。
+新題目一律 reviewed=false，審過才加進 REVIEWED 或 REVIEWED_AI（分開記是誰審的）。
 """
 import json
 import re
@@ -28,10 +28,10 @@ Q = [
     ("number", "設備 shop drawing 審查這個關鍵階段要在何時前完成？", ["2025-09-19 之前"], T, ["Shop drawing review of all equipment: Prior"], "D23.1(a)"),
     ("number", "未達 Substantial Performance 期限，每個工作天的違約金是多少？", ["CAD 1,000／工作天"], T, ["D26. LIQUIDATED DAMAGES", "(b) Substantial Performance"], "D26.1(b)"),
     ("number", "shop drawing 審查逾期的違約金是多少？", ["CAD 250／工作天"], T, ["D26. LIQUIDATED DAMAGES", "two hundred fifty dollars"], "D26.1(a)"),
-    ("text", "保固期多長、從何時起算？LED 燈具有不同嗎？", ["Total Performance 起 2 年", "LED 燈具 5 年"], T, ["D34.1 Notwithstanding C13.2"], "D34.1"),
-    ("number", "押標金（bid security）至少要多少？形式為何？", ["Total Bid Price 的 10%", "數位 bid bond（Form G1）"], T, ["B14.1 The Bidder shall include"], "B14.1"),
+    ("text", "保固期多長、從何時起算？LED 燈具有不同嗎？", ["Total Performance 起 2 年", "LED 燈具 5 年", "依 C13.2.1／C13.2.2 可能延長"], T, ["D34.1 Notwithstanding C13.2"], "D34.1"),
+    ("number", "押標金（bid security）至少要多少？形式為何？", ["Total Bid Price 的 10%", "數位 bid bond 及 Agreement to Bond（Form G1）"], T, ["B14.1 The Bidder shall include"], "B14.1"),
     ("text", "發現招標文件有錯誤或疑義，最晚何時要提出？", ["截止日前至少 5 個 Business Days，向 Contract Administrator 提出"], T, ["B4.2 If the Bidder finds errors"], "B4.2"),
-    ("number", "加壓站可以在什麼時段臨時停機？每次最長多久？", ["23:30–05:00", "每次最多 5.5 小時", "白天一律不准停"], T, ["E13.7.1 Temporary shutdowns"], "E13.7.1"),
+    ("number", "加壓站可以在什麼時段臨時停機？每次最長多久？", ["23:30–05:00", "每次最多 5.5 小時（部分系統可能更短）", "白天一律不准停"], T, ["E13.7.1 Temporary shutdowns"], "E13.7.1"),
     ("number", "停機計畫要提前多久提交？", ["至少 14 個 Business Days"], T, ["E13.5 Prepare and submit shutdown plans"], "E13.5"),
     ("text", "可以同時讓兩座加壓站停機嗎？", ["不行，任何情況都不能同時停多座站", "停機前施工排程須經 Contract Administrator 核准"], T, ["can multiple stations be taken"], "E13.2"),
     ("number", "承包商造成非計畫停機，可能被收多少費用？", ["CAD 2,000–10,000（可歸責時）", "另須自費緊急修復"], T, ["E13.7.4 In the event"], "E13.7.4"),
@@ -72,15 +72,21 @@ def locate(lines, anchors):
 # 跨站或跨段落的題目：其他同樣算正確的頁（評測 recall 時任一頁命中即可）
 ALSO = {
     "P18": [["D3.2.2 McPhillips", "(j) the supply and installation new remote I/O panel"]],
+    "P21": [["D3.2.2 McPhillips", "(g) replace all existing receptacles"], ["D3.2.3 Hurst", "(g) replace all existing receptacles"]],
     "P25": [["Maclean", "=PLC-M806"], ["Hurst - Existing Control Panel CP-M826"], ["Hurst - HVAC Remote IO Panel CP-C827"]],
-    "P26": [["Hurst", "=U-C5301.FS"]],
+    "P26": [["Maclean", "=U-C5301.FS"], ["Hurst", "=U-C5301.FS"]],
     "P27": [["McPhillips", "=EF-C640.Flt"], ["Hurst", "=EF-C640.Flt"]],
+    "P28": [["McPhillips", "=SCBR-C670"], ["Hurst", "=SCBR-C670"]],
+    "P29": [["McPhillips", "=CB-C670"], ["Hurst", "=CB-C670"]],
     "P30": [["Maclean", "=EF-C640"], ["Hurst", "=EF-C640"]],
 }
 
 
 # David 於 2026-12-02 審過的題號（照審查表全部同意，含 P17、P25 的修改）
 REVIEWED = {"P01", "P03", "P04", "P06", "P07", "P08", "P12", "P17", "P18", "P24", "P25"}
+# 2026-12-27 由 AI 依 David 授權審查（Codex 初審、Claude 逐題核對原文），不是 David 逐題看過；見 02_data/verify_20261227.md
+REVIEWED_AI = {"P02", "P05", "P09", "P10", "P11", "P13", "P14", "P15", "P16", "P19", "P20", "P21", "P22", "P23",
+               "P26", "P27", "P28", "P29", "P30"}
 
 
 def main() -> int:
@@ -96,7 +102,7 @@ def main() -> int:
         out.append({
             "id": qid, "type": typ, "question": q, "answer_points": ans,
             "source": {"file": f, "page": page, "pages": pages, "section": sec, "anchor": line[:120]},
-            "reviewed": qid in REVIEWED,
+            "reviewed": qid in REVIEWED | REVIEWED_AI,
         })
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in out), encoding="utf-8")
