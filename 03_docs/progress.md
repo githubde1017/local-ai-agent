@@ -60,3 +60,4 @@
 - 仍待 David：審 37 題與 11 題、tag 命名規則、真實案場文件。
 （2026-12-27 後續：David 看過清單後同意，6 筆懸空 knowledge_file 已刪，備份與驗證見 verify_20261227.md）
 （2026-12-27 後續：SYN01 37 題已由 AI 依 David 授權審完，recall@5 0.973、MRR 0.831；11 題其實在 2026-12-02 已由 David 審過，上面「審 37 題與 11 題」的待辦都結案。仍待 David：tag 命名規則、真實案場文件）
+（2026-12-27 後續：公開語料 30 題全部定稿，其中 19 題由 AI 依 David 授權審查。重跑評測 snowflake recall@5 0.800、MRR 0.714；bge-m3 recall@5 0.900、MRR 0.836，差距仍是 3 題，見 verify_20261227.md。embedding 維持現狀）
