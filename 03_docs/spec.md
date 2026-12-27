@@ -67,7 +67,7 @@ David 處理水處理儀控案場文件（規範、P&ID 說明、IO List、BOM�
 ## 例外（2026-12-12 追加，David 選項窗同意）
 - 真實案場文件到位前，以虛構合成案場 **SYN01** 替代 A1／A2／A4 的案場文件（文件包在 `01_samples/synthetic/SYN01/`，上傳用副本在 `D:\local-ai-agent\corpus\synthetic_SYN01\`）。
 - 合成文件與合成評測集（`03_docs/eval/syn01_draft.jsonl`，每題標 `synthetic: true`）不含機密，**可以進 git**；第 10、26 行「文件不進 git」只適用真實案場文件。
-- 合成評測集一樣要 David 審過才可標 `reviewed: true`；以合成資料量到的分數只代表流程可用，不代表實際使用效果，第 29 行檢索門檻仍以真實文件為準。
+- 合成評測集一樣要 David 審過才可標 `reviewed: true`；以合成資料量到的分數只代表流程可用，不代表實際使用效果，第 29 行檢索門檻仍以真實文件為準。（2026-12-27 後續：David 授權 AI 自主審查 SYN01 這 37 題，所以 `syn01_draft.jsonl` 的 `reviewed: true` 代表 AI 審查通過，不是 David 逐題看過；見 02_data/verify_20261227.md。真實案場與公開語料的題目不適用）
 - 真實文件到位後，依原流程另建「案場-<代號>」；SYN01 保留作回歸測試。
 
 ## 例外（2026-12-13 追加，David 選項窗同意「放寬」）
